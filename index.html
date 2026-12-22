@@ -110,6 +110,7 @@ footer{text-align:center;font-size:13px;color:#bfa9ae;padding-top:8px}
 #split{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px}
 #share{white-space:pre-line;background:#24151d;border-radius:16px;padding:12px;font-size:15px;line-height:1.6;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
 #copy{min-height:52px;border:0;border-radius:26px;background:var(--gold);color:var(--dark);font-size:17px}
+#copy2{align-self:center;margin:-8px 0;padding:0 24px;border:0;background:none;color:var(--soft);font-size:15px;text-decoration:underline}
 #miss{text-align:left;border-top:1px solid #4a303b;padding-top:10px;font-size:15px}#miss i{display:block;font-style:normal;color:var(--gold)}
 #test button{border:0;background:none;color:var(--soft);font-size:13px;text-decoration:underline;padding:0 10px}
 </style>
@@ -145,7 +146,7 @@ footer{text-align:center;font-size:13px;color:#bfa9ae;padding-top:8px}
  </div></section>
  <section id="end" hidden aria-label="Your result"><div>
   <div class="soft">Kitchen closed</div><div id="score" class="fat"></div><div id="sum"></div>
-  <div id="split" class="soft"></div><div id="share"></div><button id="copy" type="button">Copy result</button>
+  <div id="split" class="soft"></div><div id="share"></div><button id="copy" type="button">Copy result</button><button id="copy2" type="button" hidden>Copy</button>
   <div id="miss"></div><div id="next">Next sandwich at midnight</div>
   <div id="test"><button type="button" id="again">Test: replay</button><button type="button" id="skip">Test: next puzzle</button></div>
   <footer>© 2026 Angel Company LTD.</footer>
@@ -327,7 +328,7 @@ function begin(keep) {
   const old = keep && !skipped && load('bb-game');
   s = old && old.day === day ? old.s : fresh();
   if (s.running || s.over || s.top.length || s.bottom.length) s.started = true;
-  sure = false; $('text').value = ''; $('copy').textContent = 'Copy result';
+  sure = false; $('text').value = ''; $('copy').textContent = canShare ? 'Share' : 'Copy result'; $('copy2').textContent = 'Copy';
   if (s.running && old) { // the clock keeps going while the page is closed
     s.time -= (Date.now() - old.at) / 1000;
     if (s.time <= 0) return finish();
@@ -372,7 +373,7 @@ const SHAPES = [
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const layer = (k, i, isNew) => `<div class="lay${isNew ? ' new' : ''}"><svg viewBox="0 0 350 42" preserveAspectRatio="none" aria-hidden="true"><path d="${SHAPES[i % 4]}" fill="url(#g${i % 4})"/></svg><span>${esc(plain(k))} · ${mode.unit(mode.data[k])}</span></div>`;
 const sign = (word, k) => { const n = plain(k); return `<span>${n.length > 11 ? word.replace(' PEOPLE', '') : word} ${mode.article ? mode.article(k) : ''}</span><b class="fat ${n.length > 13 ? 'l' : n.length > 9 ? 'm' : ''}">${esc(n)}</b><span>${mode.unit(mode.data[k])}</span>`; };
-const shareText = () => { const n = count(); return `🍔${mode.icon} Between Buns #${day + skipped + 1} · ${layers(n)} · ${s.points.toLocaleString('en-US')} pts\n${Array.from({ length: Math.min(n, 24) }, (_, i) => ['🥬', '🍅', '🧀', '🥩'][i % 4]).join('')}\nbetweenbuns.io`; };
+const shareText = () => { const n = count(); return `🍔${mode.icon} Between Buns #${day + skipped + 1} · ${layers(n)} · ${s.points.toLocaleString('en-US')} pts\n${Array.from({ length: Math.min(n, 24) }, (_, i) => ['🥬', '🍅', '🧀', '🥩'][i % 4]).join('')}\nhttps://betweenbuns.io`; };
 const drawBar = () => { $('bar').style.width = s.time / 15 * 100 + '%'; };
 function draw() {
   const d = mode.data;
@@ -427,7 +428,15 @@ $('form').addEventListener('submit', e => { e.preventDefault(); stack(); });
 for (const id of ['go', 'quit']) $(id).addEventListener('pointerdown', e => e.preventDefault()); // keeps the keyboard up
 $('text').addEventListener('input', () => { if (s && !s.over && $('text').value.trim()) { if (sure) { sure = false; draw(); } } });
 $('quit').addEventListener('click', () => { if (!s || s.over) return; if (sure) finish(); else { sure = true; draw(); } });
-$('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(shareText()); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Press and hold the text to copy'; } });
+const canShare = touch && !!navigator.share; // phones get the share sheet, computers copy
+const copyTo = async b => { try { await navigator.clipboard.writeText(shareText()); b.textContent = 'Copied'; } catch { b.textContent = 'Press and hold the text to copy'; } };
+$('copy').addEventListener('click', async () => {
+  if (!canShare) return copyTo($('copy'));
+  try { await navigator.share({ text: shareText() }); } // text only: adding url makes some apps repeat the link or drop the text
+  catch (e) { if (e?.name !== 'AbortError') copyTo($('copy')); }
+});
+$('copy2').hidden = !canShare;
+$('copy2').addEventListener('click', () => copyTo($('copy2')));
 $('again').addEventListener('click', () => begin(false));
 $('skip').addEventListener('click', () => { skipped++; begin(false); });
 
