@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Between Buns</title>
+<meta name="claude:search" content="Between Buns is a daily browser word game. The player types an answer that fits between two others, such as an animal lighter than a horse and heavier than a cat, or a movie, song, book or celebrity birth year between two others, with a different category each day, and each answer closes the gap in a night-time burger. One scored round a day with a timer, points, streak and a shareable result. Similar to other daily puzzle games.">
+<meta name="description" content="A new sandwich every day. Name something that fits between two buns, fast, before the gap closes.">
+<meta property="og:title" content="Between Buns">
+<meta property="og:description" content="Name something that fits between two buns. New sandwich every day.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://betweenbuns.io/">
+<meta property="og:image" content="https://betweenbuns.io/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f0a0f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M6 30C6 14 20 8 32 8s26 6 26 22z' fill='%23d9822f'/%3E%3Cpath d='M4 32h56v6H4z' fill='%2369a832'/%3E%3Cpath d='M6 38h52v7H6z' fill='%2360321d'/%3E%3Cpath d='M7 47h50v4c0 4-4 6-8 6H15c-4 0-8-2-8-6z' fill='%23d9822f'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@700;900&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff8ec;--soft:#d9c3c8;--line:#7a5560;--gold:#ffc62e;--card:#fff8ec;--dark:#1c1210}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#0f0a0f radial-gradient(circle at 50% 45%,#5a2f2a 0%,#24131a 50%,#0f0a0f 100%);color:var(--ink);font:900 16px/1.4 Nunito,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.fat{font-family:'Bagel Fat One',Nunito,sans-serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* #app is exactly as tall as the space the keyboard leaves; everything sizes from that */
+#app{position:fixed;top:0;left:0;right:0;height:100%;max-width:460px;margin:auto;container-type:size}
+#game{height:100%;padding:12px 16px;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px}
+h1{margin:0 auto 0 0;font-size:24px;line-height:1.1;white-space:nowrap}
+#pts{font-size:18px}
+#quit{padding:0 12px;border:1px solid var(--line);border-radius:22px;background:none;font-size:13px;white-space:nowrap}
+#ask{text-align:center;text-wrap:balance;color:var(--gold);font-size:17px;line-height:1.25;padding-top:4px}
+#how{text-align:center;color:var(--soft);font-size:13px}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.sign{position:relative;z-index:2;max-width:100%;background:var(--card);color:var(--dark);border-radius:6px;padding:4px 10px;font-size:14px;line-height:1.35;white-space:nowrap;display:flex;align-items:baseline;gap:5px;transform:rotate(-2deg);box-shadow:0 6px 14px #0008}
+.sign b{font-weight:400;font-size:22px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis}.sign span{flex:none}
+.sign b.m{font-size:17px}.sign b.l{font-size:14px}
+.pick{width:3px;height:12px;background:#d9b37a}
+.bun{display:block;width:100%;max-width:350px;filter:drop-shadow(0 9px 7px #0008)}
+#topbun{height:min(126px,17cqh);margin-top:-4px}
+#botbun{height:min(66px,9cqh);margin-bottom:-3px}
+.pile{width:100%;max-width:350px}
+.lay{position:relative;height:30px}
+.lay svg{position:absolute;top:-2px;left:0;width:100%;height:42px;filter:drop-shadow(0 4px 3px #0007)}
+.lay span{position:relative;display:block;width:max-content;max-width:92%;margin:0 auto;top:5px;background:var(--card);color:var(--dark);border-radius:10px;padding:0 10px;font-size:13px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#msg{flex:0 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;font-size:18px;line-height:1.25;height:var(--air,150px);min-height:46px}
+#track{height:5px;flex:none;border-radius:3px;background:#3b2630;overflow:hidden;margin:10px 0}
+#bar{height:100%;background:var(--gold)}
+#form{display:flex;gap:8px;flex:none}
+#text{flex:1;height:52px;border:1px solid var(--line);border-radius:26px;padding:0 18px;font-size:18px;background:#1c1117}
+#text::placeholder{color:#bfa9ae;opacity:1}
+#go{height:52px;padding:0 22px;border:0;border-radius:26px;background:var(--gold);color:var(--dark);font-size:17px}
+footer{text-align:center;font-size:13px;color:#bfa9ae;padding-top:8px}
+/* medium: small phones, no keyboard */
+@container (max-height:600px){#how{display:none}}
+@container (max-height:640px){.lay{height:24px}.lay span{top:2px}.lay svg{height:34px}#msg{min-height:38px}}
+/* short: the keyboard is open. Signs sit on the buns, older layers tuck away */
+@container (max-height:500px){
+ #game{padding:6px 12px 8px}h1{font-size:20px}#how,footer,.pick{display:none}#ask{padding:0;font-size:15px}
+ #topbun{height:44px;margin-top:-26px}#botbun{height:34px;margin-bottom:-26px}
+ .sign{transform:none;padding:1px 9px}.sign b{font-size:18px}.sign b.l{font-size:13px}
+ .lay:not(.new){display:none}.lay{height:22px}.lay span{top:1px}.lay svg{height:30px}
+ #msg{min-height:26px;font-size:16px}#track{margin:6px 0}#text,#go{height:46px}
+}
+@container (max-height:300px){.lay{display:none}#ask{font-size:13px}#msg{font-size:15px}}
+</style>
+<main id="app">
+ <section id="game">
+  <header><h1 class="fat">Between Buns</h1><span id="pts">0</span><button id="quit" type="button">I'm stuck</button></header>
+  <div id="ask"></div>
+  <div id="how">Your answer replaces the bun it's closest to</div>
+  <div id="stage">
+   <div class="sign" id="hi"></div><div class="pick"></div>
+   <svg id="topbun" class="bun" viewBox="0 0 350 126" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+     <radialGradient id="gb" cx=".4" cy=".2" r=".9"><stop stop-color="#ffc977"/><stop offset=".5" stop-color="#d9822f"/><stop offset="1" stop-color="#8a4314"/></radialGradient>
+     <linearGradient id="gh" x2="0" y2="1"><stop stop-color="#f6c47c"/><stop offset=".25" stop-color="#d9822f"/><stop offset="1" stop-color="#8a4314"/></linearGradient>
+     <linearGradient id="g0" x2="0" y2="1"><stop stop-color="#b9e65a"/><stop offset="1" stop-color="#3f7f22"/></linearGradient>
+     <linearGradient id="g1" x2="0" y2="1"><stop stop-color="#ff7458"/><stop offset="1" stop-color="#a81e18"/></linearGradient>
+     <linearGradient id="g2" x2="0" y2="1"><stop stop-color="#ffdf5e"/><stop offset="1" stop-color="#f09a12"/></linearGradient>
+     <linearGradient id="g3" x2="0" y2="1"><stop stop-color="#8d4e30"/><stop offset="1" stop-color="#35170d"/></linearGradient>
+    </defs>
+    <path d="M10 104C10 42 80 6 175 6S340 42 340 104C340 116 328 120 310 120H40C22 120 10 116 10 104Z" fill="url(#gb)"/>
+    <path d="M58 56C85 30 125 20 165 20" fill="none" stroke="#ffe0aa" stroke-width="9" stroke-linecap="round" opacity=".55"/>
+    <path d="M100 45l8-4M150 33l9 1M205 34l8 3M255 49l7 5M126 65l8-2M186 57l9 0M232 72l8 3M82 76l7-5M290 74l6 6M170 82l8 1" stroke="#fff0cc" stroke-width="5" stroke-linecap="round"/>
+   </svg>
+   <div class="pile" id="top"></div>
+   <div id="msg" role="status"></div>
+   <div class="pile" id="bottom"></div>
+   <svg id="botbun" class="bun" viewBox="0 0 350 66" preserveAspectRatio="none" aria-hidden="true"><path d="M12 12Q12 4 30 4H320Q338 4 338 12V30C338 52 318 60 294 60H56C32 60 12 52 12 30Z" fill="url(#gh)"/></svg>
+   <div class="pick"></div><div class="sign" id="lo"></div>
+  </div>
+  <div id="track"><div id="bar"></div></div>
+  <form id="form"><input id="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="60"><button id="go">Stack</button></form>
+  <footer>© 2026 Angel Company LTD.</footer>
+ </section>
+<style>
+#end{position:absolute;inset:0;z-index:5;background:#140c11;overflow-y:auto;text-align:center;padding:20px 22px}
+#end[hidden]{display:none}
+#end>div{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:12px}
+#score{font-size:68px;line-height:1;color:var(--gold)}
+#sum{font-size:18px}.soft{color:var(--soft);font-size:14px}
+#split{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px}
+#share{white-space:pre-line;background:#24151d;border-radius:16px;padding:12px;font-size:15px;line-height:1.6;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+#copy{min-height:52px;border:0;border-radius:26px;background:var(--gold);color:var(--dark);font-size:17px}
+#miss{text-align:left;border-top:1px solid #4a303b;padding-top:10px;font-size:15px}#miss i{display:block;font-style:normal;color:var(--gold)}
+#test button{border:0;background:none;color:var(--soft);font-size:13px;text-decoration:underline;padding:0 10px}
+</style>
+ <section id="end" hidden aria-label="Your result"><div>
+  <div class="soft">Kitchen closed</div><div id="score" class="fat"></div><div id="sum"></div>
+  <div id="split" class="soft"></div><div id="share"></div><button id="copy" type="button">Copy result</button>
+  <div id="miss"></div><div id="next">Next sandwich at midnight</div>
+  <div id="test"><button type="button" id="again">Test: replay</button><button type="button" id="skip">Test: next puzzle</button></div>
+  <footer>© 2026 Angel Company LTD.</footer>
+ </div></section>
+</main>
+<script src="data.js"></script>
+<script>
+{
+const TEST = !/betweenbuns/i.test(location.hostname); // replay and next-puzzle links, never on the real site
+const $ = id => document.getElementById(id);
+
+// ---------- answers ----------
+// The lists live in data.js. Each is 'name value|name value', best known first.
+const L = window.LISTS, A = window.NICKNAMES;
+const table = text => Object.fromEntries(text.split('|').map(r => { const i = r.lastIndexOf(' '); return [r.slice(0, i), +r.slice(i + 1)]; }));
+const animals = col => Object.fromEntries(L.animals.split('|').map(r => r.split(' ')).filter(r => +r[col] > 0).map(r => [r[0].replace(/_/g, ' '), +r[col]]));
+const feet = v => v < 1 ? Math.round(v * 120) / 10 + ' in' : v + ' ft';
+const animalMode = { thing: 'an animal', alias: A.animals, article: k => /^[aeiou]/i.test(k) ? 'AN ' : 'A ', fact: 'is', dist: (a, b) => Math.log(a / b) };
+const yearMode = { over: 'Too new!', under: 'Too old!', unit: v => String(v), dist: (a, b) => a - b };
+const people = v => v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e7 ? Math.round(v / 1e6) + 'M' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'K' : v.toLocaleString('en-US');
+const num = v => v.toLocaleString('en-US');
+const sizeMode = { dist: (a, b) => Math.log(a / b) };
+const flat = (a, b) => a - b;
+const THE = /^(United|Netherlands|Philippines|Bahamas|Gambia|Maldives|Dominican|Central African|Comoros|Seychelles|Solomon|Marshall|DR Congo)/;
+const MODES = {
+  weight: { ...animalMode, ask: 'Today: animal WEIGHT', data: animals(1), hi: 'LIGHTER THAN', lo: 'HEAVIER THAN', over: 'Too heavy!', under: 'Too light!', icon: '⚖️', unit: v => v + ' lb',
+    pairs: 'horse>cat,cow>rabbit,lion>duck,giraffe>dog,elephant>goat,moose>fox,hippo>wolf,pig>rat,zebra>chicken,bear>squirrel,camel>corgi,rhino>sheep,tiger>raccoon,bison>koala' },
+  height: { ...animalMode, ask: 'Today: animal HEIGHT, standing', data: animals(4), hi: 'SHORTER THAN', lo: 'TALLER THAN', over: 'Too tall!', under: 'Too short!', icon: '🦒', unit: feet, miss: 'Not on the menu. Land animals and birds only',
+    pairs: 'camel>raccoon,giraffe>dog,elephant>goat,moose>fox,human>rabbit,ostrich>duck,horse>cat' },
+  length: { ...animalMode, ask: "Today: animal LENGTH (furry tails don't count)", data: animals(2), hi: 'SHORTER THAN', lo: 'LONGER THAN', over: 'Too long!', under: 'Too short!', icon: '📏', unit: feet,
+    pairs: 'lion>rabbit,horse>cat,giraffe>dog,alligator>fox,cow>squirrel,zebra>duck,kangaroo>rat' },
+  company: { ...yearMode, thing: 'a company', fact: 'started in', ask: 'Today: the YEAR a company started', data: table(L.companies), alias: A.companies,
+    hi: 'OLDER THAN', lo: 'NEWER THAN', icon: '🏢',
+    pairs: "Google>Disney,Netflix>Nintendo,Facebook>Harley-Davidson,Uber>McDonald's,Amazon>Coca-Cola,YouTube>Rolex,Tesla>Ford,TikTok>Adidas,Spotify>LEGO,Starbucks>Levi's" },
+  movie: { ...yearMode, thing: 'a movie', ask: 'Today: the YEAR a movie came out', data: table(L.movies), alias: A.movies, famous: L.famousMovies, fact: 'came out in', hi: 'BEFORE', lo: 'AFTER', icon: '🎬',
+    pairs: 'Barbie>Jaws,Frozen>Grease,Avatar>Psycho,The Dark Knight>The Godfather,Inception>Rocky,Black Panther>Ghostbusters,Shrek>The Exorcist,The Avengers>Alien,The Matrix>Rocky,Finding Nemo>Star Wars,Oppenheimer>Titanic,Get Out>Dirty Dancing' },
+  tv: { ...yearMode, thing: 'a TV show', ask: 'Today: the YEAR a TV show started', data: table(L.shows), alias: A.shows, fact: 'started in', hi: 'BEFORE', lo: 'AFTER', icon: '📺',
+    pairs: 'Stranger Things>Cheers,Game of Thrones>Star Trek,Breaking Bad>M*A*S*H,Squid Game>Friends,The Office>I Love Lucy,The Walking Dead>Full House,Ted Lasso>Seinfeld,Lost>Sesame Street,Wednesday>South Park,Modern Family>Happy Days' },
+  game: { ...yearMode, thing: 'a video game', ask: 'Today: the YEAR a video game came out', data: table(L.games), alias: A.games, series: /^((the )?legend of )?zelda:? |^call of duty:? |( version| edition)$/i, fact: 'came out in', hi: 'BEFORE', lo: 'AFTER', icon: '🎮',
+    pairs: 'Minecraft>Tetris,Fortnite>Pac-Man,Elden Ring>Doom,Grand Theft Auto V>Super Mario Bros.,Among Us>Sonic the Hedgehog,Skyrim>Pong,Wii Sports>Donkey Kong,Overwatch>Street Fighter II,Rocket League>Duck Hunt,Angry Birds>Space Invaders' },
+  country: { thing: 'a country', ask: 'Today: a country\'s POPULATION', data: table(L.countries), alias: A.countries, article: k => THE.test(k) ? 'THE ' : '', fact: 'has', hi: 'FEWER PEOPLE THAN', lo: 'MORE PEOPLE THAN', over: 'Too many!', under: 'Too few!', icon: '🌍', unit: people, dist: (a, b) => Math.log(a / b),
+    pairs: 'Brazil>Norway,United States>Cuba,Germany>Jamaica,Japan>Ireland,Mexico>New Zealand,Russia>Greece,India>Portugal,United Kingdom>Iceland,Nigeria>Switzerland,France>Qatar' },
+  area: { ...sizeMode, thing: 'a country', ask: "Today: a country's LAND SIZE", data: table(L.area), alias: A.countries, article: k => THE.test(k) ? 'THE ' : '', fact: 'covers', hi: 'SMALLER THAN', lo: 'BIGGER THAN', over: 'Too big!', under: 'Too small!', icon: '🗺️', unit: v => people(v) + ' sq mi',
+    pairs: 'France>Belgium,Australia>Ireland,Mexico>Cuba,Canada>Italy,Egypt>Israel,Argentina>Portugal,India>Jamaica' },
+  income: { ...sizeMode, thing: 'a country', ask: "Today: a country's INCOME per person (GDP)", data: table(L.income), alias: A.countries, article: k => THE.test(k) ? 'THE ' : '', fact: 'averages', hi: 'LESS THAN', lo: 'MORE THAN', over: 'Too much!', under: 'Too little!', icon: '💵', unit: v => '$' + num(v), miss: 'No figure for that one. Try another',
+    pairs: 'Germany>India,United States>Egypt,Australia>Vietnam,Norway>Brazil,Switzerland>China,United Kingdom>Vietnam,Spain>Philippines' },
+  life: { thing: 'a country', ask: "Today: a country's LIFE EXPECTANCY", data: table(L.life), alias: A.countries, article: k => THE.test(k) ? 'THE ' : '', fact: 'averages', hi: 'SHORTER THAN', lo: 'LONGER THAN', over: 'Too long!', under: 'Too short!', icon: '❤️', unit: v => v + ' yrs', dist: flat, miss: 'No figure for that one. Try another',
+    pairs: 'Japan>Haiti,Italy>India,Canada>Kenya,Spain>South Africa,Sweden>Pakistan,Australia>Ghana,France>Nigeria' },
+  celeb: { ...yearMode, person: true, thing: 'a famous person', ask: 'Today: the YEAR a famous person was born', data: table(L.celebs), alias: A.celebs, famous: 700, fact: 'was born in', hi: 'OLDER THAN', lo: 'YOUNGER THAN', over: 'Too young!', under: 'Too old!', icon: '⭐',
+    pairs: 'Drake>Oprah Winfrey,Zendaya>Tom Hanks,Taylor Swift>Madonna,Billie Eilish>Will Smith,Justin Bieber>Morgan Freeman,LeBron James>Elvis Presley,Harry Styles>Tom Cruise,Beyonce>Clint Eastwood' },
+  song: { ...yearMode, thing: 'a song', ask: 'Today: the YEAR a song first hit the Hot 100', data: table(L.songs), alias: A.songs, famous: 900, fact: 'first charted in', hi: 'BEFORE', lo: 'AFTER', icon: '🎵', miss: 'Not on the menu. It needs a hit song title',
+    pairs: 'Hotline Bling>Billie Jean,Blinding Lights>I Want It That Way,Rolling In The Deep>Dancing Queen,Uptown Funk!>Like A Virgin,Espresso>Smells Like Teen Spirit,Hey Ya!>Stayin\' Alive,Bad Guy>No Scrubs,Shape Of You>Bohemian Rhapsody' },
+  invention: { ...yearMode, thing: 'an invention', ask: 'Today: the YEAR something was invented', data: table(L.inventions), alias: A.inventions, fact: 'dates to', hi: 'BEFORE', lo: 'AFTER', icon: '💡',
+    pairs: 'World Wide Web>Telephone,iPhone>Light bulb,Microwave>Bicycle,iPod>Bicycle,Bluetooth>Telephone,Television>Photograph,ChatGPT>Steam engine' },
+  book: { ...yearMode, thing: 'a book', ask: 'Today: the YEAR a book came out', data: table(L.books), alias: A.books, famous: 700, fact: 'came out in', hi: 'BEFORE', lo: 'AFTER', icon: '📚',
+    pairs: 'The Hunger Games>1984,Gone Girl>To Kill a Mockingbird,Twilight>The Hobbit,The Fault in Our Stars>The Outsiders,Atomic Habits>Lord of the Flies,The Da Vinci Code>Animal Farm,Harry Potter and the Sorcerer\'s Stone>The Great Gatsby' },
+  toy: { ...yearMode, thing: 'a toy or game', ask: 'Today: the YEAR a toy or game came out', data: table(L.toys), alias: A.toys, fact: 'came out in', hi: 'BEFORE', lo: 'AFTER', icon: '🧸',
+    pairs: 'Furby>Monopoly,Hatchimals>Barbie,Beanie Babies>Slinky,Bratz>Hot Wheels,Tickle Me Elmo>Yo-yo,Squishmallows>Uno,Nintendo Switch>Transformers' },
+  nba: { person: true, thing: 'an NBA player', ask: "Today: an NBA player's HEIGHT", data: table(L.nba), alias: A.nba, famous: 450, fact: 'is', hi: 'SHORTER THAN', lo: 'TALLER THAN', over: 'Too tall!', under: 'Too short!', icon: '🏀', unit: v => Math.floor(v / 12) + "'" + v % 12 + '"', dist: flat,
+    pairs: "Shaquille O'Neal>Stephen Curry,Victor Wembanyama>Allen Iverson,Yao Ming>Chris Paul,Rudy Gobert>Kyrie Irving,Kareem Abdul-Jabbar>Isaiah Thomas,Dirk Nowitzki>John Stockton,Joel Embiid>Damian Lillard" },
+  food: { ...sizeMode, thing: 'a food or drink', ask: 'Today: CALORIES in one serving', data: table(L.foods), alias: A.foods, fact: 'has', hi: 'FEWER THAN', lo: 'MORE THAN', over: 'Too many!', under: 'Too few!', icon: '🍟', unit: v => num(v) + ' cal',
+    pairs: 'Big Mac>Banana,Burrito>Egg,Whopper>Apple,Milkshake>Oreo,Cinnabon Classic Roll>Beer,Slice of cheesecake>Chicken nugget,Chipotle Burrito>Slice of bread' },
+  building: { ...sizeMode, thing: 'a landmark', ask: 'Today: a building or landmark\'s HEIGHT', data: table(L.buildings), alias: A.buildings, fact: 'is', hi: 'SHORTER THAN', lo: 'TALLER THAN', over: 'Too tall!', under: 'Too short!', icon: '🏙️', unit: v => num(v) + ' ft',
+    pairs: 'Empire State Building>White House,Eiffel Tower>Buckingham Palace,Burj Khalifa>Taj Mahal,Willis Tower>Stonehenge,One World Trade Center>Statue of Liberty,Space Needle>Hollywood Sign' },
+  word: { thing: 'any word', ask: "Today: a word's SCRABBLE POINTS", file: 'words.txt', famous: 7000, alias: {}, strict: true, fact: 'is worth', hi: 'LESS THAN', lo: 'MORE THAN', over: 'Too many!', under: 'Too few!', icon: '🔤', unit: v => v + (v === 1 ? ' pt' : ' pts'), dist: flat, miss: "That's not in the dictionary",
+    pairs: 'jukebox>cat,quartz>tea,puzzle>sun,pizza>toe,jazz>net,quiz>eat' }
+};
+const POINTS = { a: 1, b: 3, c: 3, d: 2, e: 1, f: 4, g: 2, h: 4, i: 1, j: 8, k: 5, l: 1, m: 3, n: 1, o: 1, p: 3, q: 10, r: 1, s: 1, t: 1, u: 1, v: 4, w: 4, x: 8, y: 4, z: 10 };
+const CYCLE = ['weight', 'movie', 'country', 'celeb', 'food', 'song', 'height', 'company', 'word', 'tv', 'nba', 'book', 'area', 'toy', 'weight', 'game', 'income', 'movie', 'building', 'invention', 'length', 'life'];
+
+const key = t => t.toLowerCase().normalize('NFD').replace(/&|\band\b/g, '').replace(/[^a-z0-9]/g, '');
+const bare = t => t.replace(/^(a|an|the) /i, '');
+const plain = n => n.replace(/ \(\d{4}\)$/, ''); // "Dune (2021)" shows as "Dune"
+const roman = t => t.replace(/ (II|III|IV|V|VI|VII|VIII)$/, (_, r) => ' ' + (['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].indexOf(r) + 2));
+// index: what a player might type -> the names it could mean (remakes share a title)
+function prepare(m) {
+  if (m.index) return;
+  if (m.famous) m.top = new Set(Object.keys(m.data).slice(0, m.famous));
+  if (m.file) { m.index = { get: k => Object.hasOwn(m.data, k) ? [k] : undefined, has: k => Object.hasOwn(m.data, k) }; return; }
+  const index = m.index = new Map(), names = Object.keys(m.data);
+  const put = (t, n) => { const k = key(t); if (k) index.has(k) ? index.get(k).includes(n) || index.get(k).push(n) : index.set(k, [n]); };
+  for (const n of names) for (const t of new Set([n, plain(n), bare(plain(n)), roman(bare(plain(n))), roman(bare(plain(n))).replace(/,? Part (\d)/, ' $1').replace(/: (Chapter|Vol\.) (\d)$/, ' $2')])) put(t, n);
+  for (const list of index.values()) list.sort((a, b) => (a !== plain(a)) - (b !== plain(b))); // best-known version first
+  const soft = new Map(); // half of a "Title: Subtitle", and the nicknames; never overrides a real title
+  const add = (t, n) => { const k = key(t); if (k.length > 2 && !index.has(k)) soft.has(k) ? soft.get(k).push(n) : soft.set(k, [n]); };
+  for (const n of names) if (/\(/.test(plain(n))) add(plain(n).replace(/\s*\([^)]*\)\s*/g, ' '), n);
+  if (m.dist === yearMode.dist && !m.person) for (const n of names) {
+    const cut = plain(n).split(/: | - /);
+    if (cut.length > 1) { add(cut[0], n); add(bare(cut[0]), n); add(cut.slice(1).join(' '), n); add(bare(cut.slice(1).join(' ')), n); }
+  }
+  const stems = m.stems = new Map(); // first words of a title, used only when they point to one thing
+  if (!m.article) for (const n of names) { const w = bare(plain(n)).split(/[\s:]+/); for (let i = 1; i < w.length; i++) { const k = key(w.slice(0, i).join(' ')); if (k.length > 3) stems.set(k, stems.has(k) && stems.get(k) !== n ? null : n); } }
+  for (const [k, list] of soft) index.set(k, [list.sort((a, b) => m.data[a] - m.data[b])[0]]);
+  if (m.person) for (const n of names) { // a last name means the best-known person with it
+    const w = n.replace(/ (Jr\.|Sr\.|II|III|IV)$/, '').split(' '), k = key(w[w.length - 1]);
+    if (w.length > 1 && k.length > 2 && !index.has(k)) index.set(k, [n]);
+  }
+  for (const [a, n] of Object.entries(m.alias)) if (n in m.data) index.set(key(a), [n]);
+}
+const digits = t => t.replace(/\D/g, '');
+const oneOff = (a, b) => { // one wrong, missing, extra or swapped letter
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i)
+    || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+};
+const edits = (a, b) => { // number of letters to fix
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+    row = next;
+  }
+  return row[b.length];
+};
+function find(m, text) {
+  const hit = lookup(m, text);
+  if (hit || !/:/.test(text)) return hit;
+  const [head, ...tail] = text.split(':'); // "Uncharted 4: A Thief's End" when we only know "Uncharted 4"
+  return m.index.get(key(tail.join(' '))) || m.index.get(key(bare(head))) || null;
+}
+function lookup(m, text) {
+  const whole = key(text), t = key(bare(text.trim()));
+  if (!t) return null;
+  for (const k of m.file ? [whole] : [whole, t, t.replace(/ies$/, 'y'), t.replace(/es$/, ''), t.replace(/s$/, ''), t + 's'])
+    if (m.index.has(k)) return m.index.get(k);
+  if (!m.file && m.stems.get(t)) return [m.stems.get(t)];
+  const inner = m.series && text.replace(m.series, ''); // "Zelda Twilight Princess" -> "Twilight Princess"
+  if (inner && inner !== text && m.index.has(key(inner))) return m.index.get(key(inner));
+  if (m.file || t.length < 5) return null;
+  const like = [...m.index.keys()].filter(k => k.length > 3 && k[0] === t[0] && Math.abs(k.length - t.length) < 3 && digits(k) === digits(t));
+  for (const test of [k => oneOff(t, k), k => t.length > 8 && edits(t, k) < 3]) {
+    const near = new Set(like.filter(test).map(k => m.index.get(k)[0]));
+    if (near.size === 1) return m.index.get(like.find(test));
+    if (near.size) return null;
+  }
+  return null;
+}
+
+// ---------- day and saved game ----------
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const realDay = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 21)) / 864e5); };
+let day = realDay(), skipped = 0, mode, pair, s, sure = false;
+
+function puzzle() {
+  const d = Math.max(0, day + skipped), slot = d % CYCLE.length, name = CYCLE[slot];
+  const perCycle = CYCLE.filter(c => c === name).length;
+  const n = Math.floor(d / CYCLE.length) * perCycle + CYCLE.slice(0, slot).filter(c => c === name).length;
+  mode = MODES[name];
+  const all = mode.pairs.split(',');
+  pair = all[n % all.length].split('>');
+}
+const fresh = () => ({ hi: pair[0], lo: pair[1], top: [], bottom: [], points: 0, speed: 0, wide: 0, streak: 0, time: 15, running: false, over: false, msg: 'Name ' + mode.thing + ' in between' });
+const save = () => { if (!skipped) store('bb-game', { day, s, at: Date.now() }); };
+const used = k => k === s.hi || k === s.lo || s.top.includes(k) || s.bottom.includes(k);
+const fits = k => mode.strict ? mode.data[k] < mode.data[s.hi] && mode.data[k] > mode.data[s.lo] : mode.data[k] <= mode.data[s.hi] && mode.data[k] >= mode.data[s.lo];
+const between = () => Object.keys(mode.data).filter(k => fits(k) && !used(k));
+const count = () => s.top.length + s.bottom.length;
+const layers = n => n + (n === 1 ? ' layer' : ' layers');
+
+function begin(keep) {
+  puzzle();
+  if (mode.file && !mode.data) {
+    s = null; $('ask').textContent = mode.ask; $('msg').textContent = 'Opening the dictionary…'; $('end').hidden = true; $('game').inert = false;
+    fetch(mode.file).then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+      mode.data = Object.fromEntries(t.split('\n').map(w => [w, [...w].reduce((n, c) => n + POINTS[c], 0)]));
+      begin(keep);
+    }).catch(() => { $('msg').textContent = "The dictionary didn't load. Refresh to try again"; });
+    return;
+  }
+  prepare(mode);
+  const old = keep && !skipped && load('bb-game');
+  s = old && old.day === day ? old.s : fresh();
+  sure = false; $('text').value = ''; $('copy').textContent = 'Copy result';
+  if (s.running && old) { // the clock keeps going while the page is closed
+    s.time -= (Date.now() - old.at) / 1000;
+    if (s.time <= 0) return finish();
+  }
+  draw();
+}
+function finish() {
+  s.over = true; s.running = false; s.time = 0;
+  if (!skipped) {
+    const old = load('bb-streak') || {};
+    s.streak = old.day === day ? old.n : old.day === day - 1 ? old.n + 1 : 1;
+    store('bb-streak', { day, n: s.streak });
+  }
+  save(); $('text').blur(); draw();
+}
+function stack() {
+  const text = $('text').value;
+  if (!s || s.over || !text.trim()) return;
+  $('text').value = '';
+  const d = mode.data, names = find(mode, text);
+  const say = m => { s.msg = m; draw(); };
+  if (!names) return say(mode.miss || 'Not on the menu. Try another');
+  const k = names.find(n => fits(n) && !used(n)) || names.find(n => !used(n)) || names[0];
+  if (used(k)) return say('Already in the sandwich');
+  if (!fits(k)) return say(`${plain(k)} ${mode.fact} ${mode.unit(d[k])}. ${d[k] > d[s.hi] ? mode.over : d[k] < d[s.lo] ? mode.under : "A tie doesn't fit!"}`);
+  const gap = mode.dist(d[s.hi], d[s.lo]), tie = d[k] === d[s.hi] || d[k] === d[s.lo];
+  const onTop = mode.dist(d[s.hi], d[k]) <= mode.dist(d[k], d[s.lo]);
+  if (onTop) { s.top.push(k); s.hi = k; } else { s.bottom.unshift(k); s.lo = k; }
+  const speed = Math.round(s.time * 4), wide = !tie && mode.dist(d[s.hi], d[s.lo]) / gap >= .85 ? 50 : 0;
+  s.speed += speed; s.wide += wide; s.points += 100 + speed + wide; s.time = 15;
+  s.msg = '+100  speed +' + speed + (wide ? '  wide bite +50' : '');
+  if (!between().length) return finish();
+  save(); draw();
+}
+
+// ---------- drawing ----------
+const SHAPES = [
+  'M8 14C20 2 34 16 50 9S80 2 96 11S130 18 148 8S188 4 204 12S240 18 258 7S296 3 312 12S338 6 344 16C340 28 326 22 312 31S280 24 262 32S224 24 204 32S166 25 146 32S108 24 90 31S54 23 38 30S8 26 8 14Z',
+  'M22 8H328C342 8 344 30 328 30H22C6 30 8 8 22 8Z',
+  'M18 6H332Q340 14 326 22H268Q262 40 250 40T236 22H112Q108 34 98 34T86 22H24Q10 14 18 6Z',
+  'M20 7C60 1 100 10 150 5S260 2 328 7C348 12 346 30 326 32C270 38 220 29 170 34S60 37 24 31C4 27 4 11 20 7Z'];
+const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const layer = (k, i, isNew) => `<div class="lay${isNew ? ' new' : ''}"><svg viewBox="0 0 350 42" preserveAspectRatio="none" aria-hidden="true"><path d="${SHAPES[i % 4]}" fill="url(#g${i % 4})"/></svg><span>${esc(plain(k))} · ${mode.unit(mode.data[k])}</span></div>`;
+const sign = (word, k) => { const n = plain(k); return `<span>${n.length > 11 ? word.replace(' PEOPLE', '') : word} ${mode.article ? mode.article(k) : ''}</span><b class="fat ${n.length > 13 ? 'l' : n.length > 9 ? 'm' : ''}">${esc(n)}</b><span>${mode.unit(mode.data[k])}</span>`; };
+const shareText = () => { const n = count(); return `🍔${mode.icon} Between Buns #${day + skipped + 1} · ${layers(n)} · ${s.points.toLocaleString('en-US')} pts\n${Array.from({ length: Math.min(n, 24) }, (_, i) => ['🥬', '🍅', '🧀', '🥩'][i % 4]).join('')}\nbetweenbuns.io`; };
+const drawBar = () => { $('bar').style.width = s.time / 15 * 100 + '%'; };
+function draw() {
+  const d = mode.data;
+  $('pts').textContent = s.points.toLocaleString('en-US');
+  $('quit').textContent = sure ? 'End game?' : "I'm stuck";
+  $('ask').textContent = mode.ask;
+  $('hi').innerHTML = sign(mode.hi, s.hi); $('lo').innerHTML = sign(mode.lo, s.lo);
+  $('msg').textContent = s.msg;
+  $('msg').style.setProperty('--air', Math.round(56 + 100 * mode.dist(d[s.hi], d[s.lo]) / mode.dist(d[pair[0]], d[pair[1]])) + 'px');
+  const t = s.top.length, b = s.bottom.length;
+  $('top').innerHTML = s.top.map((k, i) => layer(k, i, i === t - 1)).slice(-3).join('');
+  $('bottom').innerHTML = s.bottom.map((k, i) => layer(k, b - 1 - i + 2, i === 0)).slice(0, 3).join('');
+  $('text').placeholder = 'type ' + mode.thing; $('text').setAttribute('aria-label', 'Type ' + mode.thing);
+  drawBar();
+  $('end').hidden = !s.over; $('game').inert = s.over;
+  if (!s.over) return;
+  const all = between(), known = all.filter(k => !mode.famous || mode.top.has(k));
+  const left = (known.length > 5 ? known : all).sort((x, y) => d[x] - d[y]), step = Math.max(1, Math.floor(left.length / 6));
+  $('score').textContent = s.points.toLocaleString('en-US');
+  $('sum').textContent = layers(count()) + (s.streak ? ' · ' + s.streak + ' day streak' : '');
+  $('split').innerHTML = `<span>Stack ${count() * 100}</span><span>Speed ${s.speed}</span><span>Wide bite ${s.wide}</span>`;
+  $('share').textContent = shareText();
+  $('miss').innerHTML = "<i>You could've said</i>" + (left.length ? esc(left.filter((_, i) => i % step === 0).slice(0, 6).map(plain).join(' · ')) : 'Nothing. You cleared the kitchen!');
+  $('test').hidden = !TEST;
+}
+
+// ---------- keyboard: keep the whole burger above it ----------
+const vv = window.visualViewport, touch = matchMedia('(pointer:coarse)').matches;
+let full = innerHeight, wide = innerWidth;
+function fit() {
+  if (innerWidth !== wide) { wide = innerWidth; full = innerHeight; }
+  full = Math.max(full, innerHeight);
+  const typing = document.activeElement === $('text');
+  let h = vv ? vv.height * vv.scale : innerHeight;
+  // inside some apps the page is never told about the keyboard, so assume it takes about half the screen
+  if (typing && touch && h > full * .8) h = Math.max(250, full * .5);
+  $('app').style.height = Math.round(h) + 'px';
+  $('app').style.top = (vv && vv.scale === 1 ? Math.round(vv.offsetTop) : 0) + 'px';
+}
+vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); addEventListener('resize', fit);
+$('text').addEventListener('focus', fit);
+$('text').addEventListener('blur', () => setTimeout(fit, 80));
+
+// ---------- controls ----------
+$('form').addEventListener('submit', e => { e.preventDefault(); stack(); });
+for (const id of ['go', 'quit']) $(id).addEventListener('pointerdown', e => e.preventDefault()); // keeps the keyboard up
+$('text').addEventListener('input', () => { if (s && !s.over && $('text').value.trim()) { s.running = true; if (sure) { sure = false; draw(); } } });
+$('quit').addEventListener('click', () => { if (!s || s.over) return; if (sure) finish(); else { sure = true; draw(); } });
+$('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(shareText()); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Press and hold the text to copy'; } });
+$('again').addEventListener('click', () => begin(false));
+$('skip').addEventListener('click', () => { skipped++; begin(false); });
+
+let last = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = (now - last) / 1000; last = now;
+  if (!s) return;
+  if (!s.running && !skipped && realDay() !== day) { day = realDay(); return begin(true); }
+  if (!s.running || s.over) return;
+  s.time = Math.max(0, s.time - dt);
+  if (!s.time) return finish();
+  drawBar(); save();
+}, 100);
+
+begin(true); fit();
+}
+</script>
+</body>
+</html>
