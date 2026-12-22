@@ -124,6 +124,10 @@ footer{text-align:center;font-size:13px;color:#bfa9ae;padding-top:8px}
 #today{color:var(--gold);font-size:18px;line-height:1.3;text-wrap:balance}
 #start ol{margin:0;padding:0;list-style:none;color:var(--soft);font-size:15px;line-height:1.55}
 #play{width:100%;max-width:300px;min-height:60px;margin-top:6px;border:0;border-radius:30px;background:var(--gold);color:var(--dark);font-size:24px;box-shadow:0 8px 20px #0007}
+#picks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:360px}
+#picks[hidden]{display:none}
+#picks button{min-height:44px;padding:0 14px;border:1px solid #ffffff40;border-radius:22px;background:none;color:var(--soft);font:inherit;font-size:14px;cursor:pointer}
+#picks button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 #play:disabled{opacity:.6;cursor:default}
 @container (max-height:600px){#start>div{gap:9px}#start svg{width:180px}#start h2{font-size:38px}#start ol{font-size:14px}}
 </style>
@@ -142,20 +146,86 @@ footer{text-align:center;font-size:13px;color:#bfa9ae;padding-top:8px}
   <div id="today"></div>
   <ol><li>Type what fits between the two buns.</li><li>Every answer closes the gap.</li><li>You get 15 seconds for each one.</li></ol>
   <button id="play" class="fat" type="button">Play</button>
+  <button id="startboard" class="plainbtn" type="button" hidden>Leaderboard</button>
+  <div id="picks" hidden role="group" aria-label="Try a new category"></div>
   <footer>© 2026 Angel Company LTD.</footer>
  </div></section>
  <section id="end" hidden aria-label="Your result"><div>
   <div class="soft">Kitchen closed</div><div id="score" class="fat"></div><div id="sum"></div>
   <div id="split" class="soft"></div><div id="share"></div><button id="copy" type="button">Copy result</button><button id="copy2" type="button" hidden>Copy</button>
+  <div id="endboard" hidden><button type="button" class="plainbtn" id="savelater" hidden>Save your score</button><button type="button" class="plainbtn" id="boardopen">Leaderboard</button></div>
   <div id="miss"></div><div id="next">Next sandwich at midnight</div>
   <div id="test"><button type="button" id="again">Test: replay</button><button type="button" id="skip">Test: next puzzle</button></div>
   <footer>© 2026 Angel Company LTD.</footer>
  </div></section>
+<style>
+#save,#board{position:absolute;inset:0}
+#save{z-index:6;overflow-y:auto;text-align:center;padding:20px 22px}
+#board{z-index:7;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+#save[hidden],#board[hidden]{display:none}
+#app.saving>#end,#app.boarding>section:not(#board){visibility:hidden}
+#save h2,#board h2{margin:0;font-size:30px;line-height:1.1}
+#save h2:focus,#board h2:focus,#end:focus{outline:none}
+#save>div{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:12px}
+#savepts{font-size:68px;line-height:1;color:var(--gold)}
+#saveform{display:flex;gap:8px;margin-top:10px}
+#name{flex:1;height:52px;border:1px solid var(--line);border-radius:26px;padding:0 18px;font-size:18px;background:#1c1117}
+#name::placeholder{color:#bfa9ae;opacity:1}
+#savego{height:52px;padding:0 24px;border:0;border-radius:26px;background:var(--gold);color:var(--dark);font-size:17px}
+#savego:disabled{opacity:.6;cursor:default}
+#savemsg{min-height:20px;font-size:14px;line-height:1.4;color:var(--soft)}#savemsg.bad{color:var(--gold)}
+.plainbtn{padding:0 18px;border:1px solid var(--line);border-radius:22px;background:none;font-size:15px;white-space:nowrap}
+.preview{font-size:13px;line-height:1.35;color:var(--dark);background:var(--gold);border-radius:6px;padding:2px 10px;align-self:center}
+#endboard{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#startboard[hidden],#endboard[hidden],#savelater[hidden]{display:none}
+#boardhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#days{display:flex;align-items:center;justify-content:space-between;border-block:1px solid #4a303b;padding:4px 0}
+#days button{width:44px;height:44px;padding:0;border:0;background:none}
+#days button[aria-disabled=true]{opacity:.25;cursor:default}
+#days svg{display:block;margin:auto}
+#boardday{font-size:18px;line-height:1.2}#days>div{text-align:center}#boardcount{font-size:13px;color:var(--soft)}
+#list{flex:1;min-height:0;overflow-y:auto;background:#1c1117;border-radius:12px}
+#boardmsg{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:18px}
+#board table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:16px}
+#board th{font-size:13px;line-height:1.3;color:var(--soft);text-align:right;padding:6px 10px 6px 0}
+#board thead th{position:sticky;top:0;background:#1c1117}
+#board td{height:38px;text-align:right;padding:0 10px 0 0;border-top:1px solid #3b2630;font-variant-numeric:tabular-nums}
+#board tbody tr:first-child td{border-top:0}
+#board .r{width:46px;color:var(--soft)}#board .l{width:56px}#board .s{width:72px}
+#board .n{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#board tr.me{scroll-margin-top:32px}
+#board tr.me td{background:var(--card);color:var(--dark);border-color:transparent}
+#board tr.me td:first-child{border-radius:6px 0 0 6px}#board tr.me td:last-child{border-radius:0 6px 6px 0}
+#mine[hidden]{display:none}
+@container (max-height:600px){#startboard{margin:-4px 0}#save h2,#board h2{font-size:26px}#savepts{font-size:54px}#board td{height:34px;font-size:15px;padding-right:8px}#board th{padding-right:8px}}
+/* keyboard open: just the score, the name and the buttons */
+@container (max-height:500px){#save{padding:8px 12px}#save>div{gap:4px}#save h2{font-size:22px}#savepts{font-size:30px}#saveform{margin-top:4px}#name,#savego{height:46px}#board{gap:4px;padding:6px 12px}}
+</style>
+ <section id="save" hidden aria-labelledby="savetitle"><div>
+  <h2 class="fat" id="savetitle" tabindex="-1">Save your score</h2>
+  <div class="preview" id="savepreview" hidden>Preview: nothing is really saved</div>
+  <div><div id="savepts" class="fat"></div><div id="savesum"></div></div>
+  <form id="saveform"><input id="name" type="text" maxlength="16" placeholder="Your name" aria-label="Your name" aria-describedby="savemsg" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="savego">Save</button></form>
+  <div id="savemsg" role="status"></div>
+  <div><button type="button" class="plainbtn" id="saveskip">Skip</button></div>
+ </div></section>
+ <section id="board" hidden aria-labelledby="boardtitle">
+  <div id="boardhead"><h2 class="fat" id="boardtitle" tabindex="-1">Leaderboard</h2><button type="button" class="plainbtn" id="boardclose">Close</button></div>
+  <div class="preview" id="boardpreview" hidden>Preview: sample players, not real scores</div>
+  <div id="days">
+   <button type="button" id="prevday" aria-label="Previous day"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+   <div aria-live="polite"><div id="boardday"></div><div id="boardcount"></div></div>
+   <button type="button" id="nextday" aria-label="Next day"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div id="list"></div>
+  <div id="mine" hidden></div>
+ </section>
 </main>
 <script src="data.js"></script>
 <script>
 {
 const TEST = !/betweenbuns/i.test(location.hostname); // replay and next-puzzle links, never on the real site
+const BOARD = { url: 'https://fdzykarmjahrpkoqmqdq.supabase.co', key: 'sb_publishable_a0djpdvIDLM-_hOIQtb8GA_6W0OU85-' }; // leaderboard: Supabase project URL and publishable key. Empty url = no leaderboard at all
 const $ = id => document.getElementById(id);
 
 // ---------- answers ----------
@@ -167,6 +237,7 @@ const feet = v => v < 1 ? Math.round(v * 120) / 10 + ' in' : v + ' ft';
 const animalMode = { thing: 'an animal', alias: A.animals, article: k => /^[aeiou]/i.test(k) ? 'AN ' : 'A ', fact: 'is', dist: (a, b) => Math.log(a / b) };
 const yearMode = { over: 'Too new!', under: 'Too old!', unit: v => String(v), dist: (a, b) => a - b };
 const people = v => v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e7 ? Math.round(v / 1e6) + 'M' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'K' : v.toLocaleString('en-US');
+const money = m => { const t = (v, u) => '$' + (+v.toPrecision(3)) + u; return m >= 1000 ? t(m / 1000, 'B') : m >= 1 ? t(m, 'M') : t(m * 1000, 'K'); };
 const num = v => v.toLocaleString('en-US');
 const sizeMode = { dist: (a, b) => Math.log(a / b) };
 const flat = (a, b) => a - b;
@@ -211,15 +282,29 @@ const MODES = {
     pairs: 'Big Mac>Banana,Burrito>Egg,Whopper>Apple,Milkshake>Oreo,Cinnabon Classic Roll>Beer,Slice of cheesecake>Chicken nugget,Chipotle Burrito>Slice of bread' },
   building: { ...sizeMode, thing: 'a landmark', ask: 'Today: a building or landmark\'s HEIGHT', data: table(L.buildings), alias: A.buildings, fact: 'is', hi: 'SHORTER THAN', lo: 'TALLER THAN', over: 'Too tall!', under: 'Too short!', icon: '🏙️', unit: v => num(v) + ' ft',
     pairs: 'Empire State Building>White House,Eiffel Tower>Buckingham Palace,Burj Khalifa>Taj Mahal,Willis Tower>Stonehenge,One World Trade Center>Statue of Liberty,Space Needle>Hollywood Sign' },
+  speed: { ...animalMode, ask: "Today: an animal's TOP SPEED", pack: 'speeds', alias: { ...A.animals, 't rex': 'tyrannosaurus rex', trex: 'tyrannosaurus rex', 'great white': 'great white shark' }, hi: 'SLOWER THAN', lo: 'FASTER THAN', over: 'Too fast!', under: 'Too slow!', icon: '💨', unit: v => v + ' mph',
+    pairs: 'horse>pig,cheetah>squirrel,ostrich>chicken,lion>cat,greyhound>mouse,falcon>rabbit' },
+  city: { thing: 'a city', ask: "Today: a city's POPULATION (inside city limits)", pack: 'cities', famous: 180, fact: 'has', hi: 'FEWER PEOPLE THAN', lo: 'MORE PEOPLE THAN', over: 'Too many!', under: 'Too few!', icon: '🌆', unit: people, dist: (a, b) => Math.log(a / b),
+    pairs: 'New York>Miami,Tokyo>Boston,London>Las Vegas,Los Angeles>Orlando,Chicago>Salt Lake City,Paris>Key West,Toronto>Pittsburgh,Mexico City>Denver' },
+  budget: { ...sizeMode, titles: true, thing: 'a movie', ask: "Today: what a movie COST TO MAKE", pack: 'budgets', alias: A.movies, famous: 700, fact: 'cost', hi: 'CHEAPER THAN', lo: 'PRICIER THAN', over: 'Too pricey!', under: 'Too cheap!', icon: '🎥', unit: v => money(v / 1e6), miss: 'No budget for that one. Try another',
+    pairs: 'Avatar>Rocky,Titanic>Get Out,Barbie>Halloween,Frozen>Jaws,The Dark Knight>Napoleon Dynamite,Black Panther>Pulp Fiction,Toy Story 3>Mean Girls' },
+  runtime: { titles: true, thing: 'a movie', ask: 'Today: how LONG a movie is', pack: 'runtimes', alias: A.movies, famous: 700, fact: 'runs', hi: 'SHORTER THAN', lo: 'LONGER THAN', over: 'Too long!', under: 'Too short!', icon: '⏱️', unit: v => Math.floor(v / 60) + 'h ' + v % 60 + 'm', dist: flat, miss: 'No running time for that one. Try another',
+    pairs: 'Titanic>Shrek,Oppenheimer>Frozen,Avatar>Toy Story,Avengers: Endgame>Mean Girls,The Wolf of Wall Street>Finding Nemo,Interstellar>Elf,The Godfather>The Lion King' },
+  score: { titles: true, thing: 'a movie', ask: "Today: a movie's ROTTEN TOMATOES critic score", pack: 'scores', alias: A.movies, famous: 700, fact: 'scored', hi: 'WORSE THAN', lo: 'BETTER THAN', over: 'Too good!', under: 'Too rotten!', icon: '🍅', unit: v => v + '%', dist: flat, miss: 'No score for that one. Try another',
+    pairs: 'Toy Story>Cats,The Godfather>Morbius,Get Out>Grown Ups,Finding Nemo>Twilight,Jaws>The Emoji Movie,Black Panther>Batman & Robin,Parasite>Norbit' },
+  songlength: { titles: true, thing: 'a song', ask: 'Today: how LONG a song is', pack: 'lengths', famous: 900, fact: 'runs', hi: 'SHORTER THAN', lo: 'LONGER THAN', over: 'Too long!', under: 'Too short!', icon: '🎧', unit: v => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'), dist: flat, miss: 'Not on the menu. It needs a hit song title',
+    pairs: 'Bohemian Rhapsody>Old Town Road,Hotel California>Kill Bill,Hey Jude>Espresso,Thriller>As It Was,Purple Rain>Blinding Lights,Stairway To Heaven>Taste' },
+  worth: { ...sizeMode, person: true, thing: 'a famous person', ask: 'Today: a famous person\'s NET WORTH (estimate)', pack: 'worth', famous: 430, fact: 'is worth about', hi: 'POORER THAN', lo: 'RICHER THAN', over: 'Too rich!', under: 'Too broke!', icon: '💰', unit: money,
+    pairs: 'Oprah Winfrey>Bernie Sanders,Elon Musk>Drake,Jeff Bezos>Tom Hanks,Taylor Swift>Mike Tyson,Kim Kardashian>Zendaya,Michael Jordan>Post Malone,Mark Zuckerberg>Adele' },
   word: { thing: 'any word', ask: "Today: a word's SCRABBLE POINTS", file: 'words.txt', famous: 7000, alias: {}, strict: true, fact: 'is worth', hi: 'LESS THAN', lo: 'MORE THAN', over: 'Too many!', under: 'Too few!', icon: '🔤', unit: v => v + (v === 1 ? ' pt' : ' pts'), dist: flat, miss: "That's not in the dictionary",
     pairs: 'jukebox>cat,quartz>tea,puzzle>sun,pizza>toe,jazz>net,quiz>eat' }
 };
 const POINTS = { a: 1, b: 3, c: 3, d: 2, e: 1, f: 4, g: 2, h: 4, i: 1, j: 8, k: 5, l: 1, m: 3, n: 1, o: 1, p: 3, q: 10, r: 1, s: 1, t: 1, u: 1, v: 4, w: 4, x: 8, y: 4, z: 10 };
-const CYCLE = ['weight', 'movie', 'country', 'celeb', 'food', 'song', 'height', 'company', 'word', 'tv', 'nba', 'book', 'area', 'toy', 'weight', 'game', 'income', 'movie', 'building', 'invention', 'length', 'life'];
+const CYCLE = ['weight', 'movie', 'country', 'celeb', 'budget', 'song', 'city', 'height', 'company', 'worth', 'tv', 'runtime', 'nba', 'book', 'speed', 'area', 'toy', 'score', 'weight', 'game', 'word', 'songlength', 'movie', 'building', 'income', 'invention', 'food', 'length', 'life'];
 
 const key = t => t.toLowerCase().normalize('NFD').replace(/&|\band\b/g, '').replace(/[^a-z0-9]/g, '');
 const bare = t => t.replace(/^(a|an|the) /i, '');
-const plain = n => n.replace(/ \(\d{4}\)$/, ''); // "Dune (2021)" shows as "Dune"
+const plain = n => n.replace(/ \(\d{4}\)$| ~ .*$/, ''); // "Dune (2021)" shows as "Dune"
 const roman = t => t.replace(/ (II|III|IV|V|VI|VII|VIII)$/, (_, r) => ' ' + (['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].indexOf(r) + 2));
 // index: what a player might type -> the names it could mean (remakes share a title)
 function prepare(m) {
@@ -233,7 +318,7 @@ function prepare(m) {
   const soft = new Map(); // half of a "Title: Subtitle", and the nicknames; never overrides a real title
   const add = (t, n) => { const k = key(t); if (k.length > 2 && !index.has(k)) soft.has(k) ? soft.get(k).push(n) : soft.set(k, [n]); };
   for (const n of names) if (/\(/.test(plain(n))) add(plain(n).replace(/\s*\([^)]*\)\s*/g, ' '), n);
-  if (m.dist === yearMode.dist && !m.person) for (const n of names) {
+  if ((m.dist === yearMode.dist || m.titles) && !m.person) for (const n of names) {
     const cut = plain(n).split(/: | - /);
     if (cut.length > 1) { add(cut[0], n); add(bare(cut[0]), n); add(cut.slice(1).join(' '), n); add(bare(cut.slice(1).join(' ')), n); }
   }
@@ -291,12 +376,12 @@ function lookup(m, text) {
 const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const realDay = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 21)) / 864e5); };
-let day = realDay(), skipped = 0, mode, pair, s, sure = false;
+let pick = '', day = realDay(), skipped = 0, mode, pair, s, sure = false;
 
 function puzzle() {
-  const d = Math.max(0, day + skipped), slot = d % CYCLE.length, name = CYCLE[slot];
+  const d = Math.max(0, day + skipped), slot = d % CYCLE.length, name = pick || CYCLE[slot];
   const perCycle = CYCLE.filter(c => c === name).length;
-  const n = Math.floor(d / CYCLE.length) * perCycle + CYCLE.slice(0, slot).filter(c => c === name).length;
+  const n = pick ? d : Math.floor(d / CYCLE.length) * perCycle + CYCLE.slice(0, slot).filter(c => c === name).length;
   mode = MODES[name];
   const all = mode.pairs.split(',');
   pair = all[n % all.length].split('>');
@@ -316,6 +401,15 @@ function showStart(label) { // the buns stay hidden until Play, so nobody gets f
 }
 function begin(keep) {
   puzzle();
+  if (mode.pack && !mode.data) { // a list big enough to fetch only on its day
+    const m = mode;
+    s = null; $('ask').textContent = m.ask; $('end').hidden = true; showStart('Loading…');
+    fetch('lists/' + m.pack + '.json').then(r => r.ok ? r.json() : Promise.reject()).then(p => {
+      m.data = table(p.list); m.alias = { ...m.alias, ...p.nicknames };
+      if (m === mode) begin(keep);
+    }).catch(() => { if (m === mode) showStart('Refresh to retry'); });
+    return;
+  }
   if (mode.file && !mode.data) {
     s = null; $('ask').textContent = mode.ask; $('end').hidden = true; showStart('Loading…');
     fetch(mode.file).then(r => r.ok ? r.text() : Promise.reject()).then(t => {
@@ -328,6 +422,7 @@ function begin(keep) {
   const old = keep && !skipped && load('bb-game');
   s = old && old.day === day ? old.s : fresh();
   if (s.running || s.over || s.top.length || s.bottom.length) s.started = true;
+  if (!keep) s.replay = true;
   sure = false; $('text').value = ''; $('copy').textContent = canShare ? 'Share' : 'Copy result'; $('copy2').textContent = 'Copy';
   if (s.running && old) { // the clock keeps going while the page is closed
     s.time -= (Date.now() - old.at) / 1000;
@@ -388,7 +483,7 @@ function draw() {
   $('bottom').innerHTML = s.bottom.map((k, i) => layer(k, b - 1 - i + 2, i === 0)).slice(0, 3).join('');
   $('text').placeholder = 'type ' + mode.thing; $('text').setAttribute('aria-label', 'Type ' + mode.thing);
   drawBar();
-  $('end').hidden = !s.over; $('start').hidden = true; $('game').inert = s.over;
+  $('end').hidden = !s.over; $('start').hidden = true; drawSave(); $('game').inert = s.over;
   if (!s.started) return showStart();
   if (!s.over) return;
   const all = between(), known = all.filter(k => !mode.famous || mode.top.has(k));
@@ -407,7 +502,7 @@ let full = innerHeight, wide = innerWidth;
 function fit() {
   if (innerWidth !== wide) { wide = innerWidth; full = innerHeight; }
   full = Math.max(full, innerHeight);
-  const typing = document.activeElement === $('text');
+  const typing = document.activeElement === $('text') || document.activeElement === $('name');
   let h = vv ? vv.height * vv.scale : innerHeight;
   // inside some apps the page is never told about the keyboard, so assume it takes about half the screen
   if (typing && touch && h > full * .8) h = Math.max(250, full * .5);
@@ -438,18 +533,145 @@ $('copy').addEventListener('click', async () => {
 $('copy2').hidden = !canShare;
 $('copy2').addEventListener('click', () => copyTo($('copy2')));
 $('again').addEventListener('click', () => begin(false));
+if (TEST) { // preview only: jump straight to a new category
+  const box = $('picks'); box.hidden = false;
+  for (const [id, label] of [['speed', 'Top speed'], ['city', 'City population'], ['budget', 'Movie budget'], ['runtime', 'Movie length'], ['score', 'Rotten Tomatoes'], ['songlength', 'Song length'], ['worth', 'Net worth']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.addEventListener('click', () => { pick = id; skipped++; begin(false); $('start').scrollTop = 0; for (const x of box.children) x.setAttribute('aria-pressed', x === b); });
+    box.append(b);
+  }
+}
 $('skip').addEventListener('click', () => { skipped++; begin(false); });
 
 let last = performance.now();
 setInterval(() => {
   const now = performance.now(), dt = (now - last) / 1000; last = now;
   if (!s) return;
-  if (!s.running && !skipped && realDay() !== day) { day = realDay(); return begin(true); }
+  if (!s.running && !skipped && realDay() !== day && ($('save').hidden || new Date().getHours())) { day = realDay(); return begin(true); }
   if (!s.running || s.over) return;
   s.time = Math.max(0, s.time - dt);
   if (!s.time) return finish();
   drawBar(); save();
 }, 100);
+
+// ---------- save your score, daily leaderboard ----------
+// s.board is '' until asked, then 'skipped' or 'saved'. It is stored with the day's game, so nobody is asked twice.
+const boardOn = !!BOARD.url;
+const pretend = () => TEST || skipped > 0 || !!s?.replay; // sample board in memory; never touches the real one
+const today = () => skipped ? day + skipped : realDay();
+let boardDay = 0, boardAsk = 0, opener = null, sending = null;
+const memory = {};
+const deviceId = () => {
+  let id = load('bb-id') || memory.id;
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
+    const h = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+    id = h.replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5');
+    store('bb-id', id);
+  }
+  return memory.id = id;
+};
+async function callBoard(fn, body) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
+  try {
+    const r = await fetch(BOARD.url.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: BOARD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal });
+    const b = await r.json();
+    if (!r.ok || !b || !(b.error || Array.isArray(b.rows))) throw new Error('board ' + r.status);
+    return b;
+  } finally { clearTimeout(timer); }
+}
+// Preview only: made-up players, the same ones each time a day is opened
+const samples = {};
+function sampleBoard(d, mine) {
+  const list = samples[d] ||= 'Maya,Dev,Tomasz,Big Al,Priya,Jo,Lucía,Sam K,Nana Rose,Theo,Wren,Otis,Bex,Hank'.split(',').map((name, i) => {
+    const n = 1 + (i * 5 + d * 3) % 11; return { name, layers: n, points: n * 100 + (i * 37 + d * 11) % (n * 60) };
+  });
+  if (mine) { const i = list.findIndex(r => r.me); if (i >= 0) list.splice(i, 1); list.push({ ...mine, me: true }); }
+  const rows = list.map(r => ({ me: false, ...r })).sort((a, b) => b.points - a.points || b.layers - a.layers).map((r, i) => ({ ...r, rank: i + 1 }));
+  return { day: d, total: rows.length, rows: rows.slice(0, 50), me: rows.find(r => r.me) || null };
+}
+
+function drawSave() {
+  const ask = boardOn && s.over && !s.board, was = !$('save').hidden;
+  $('save').hidden = !ask; $('app').classList.toggle('saving', ask);
+  $('savelater').hidden = s.board !== 'skipped';
+  if (!ask) return;
+  $('savepts').textContent = s.points.toLocaleString('en-US'); $('savesum').textContent = layers(count());
+  $('savepreview').hidden = !pretend();
+  if (was) return;
+  $('name').value = load('bb-name') || ''; $('savego').disabled = false; saveSay('Your name shows on the public leaderboard');
+  $('savetitle').focus({ preventScroll: true }); // not the field: that would throw the keyboard back up
+}
+function saveSay(text, bad) { $('savemsg').textContent = text; $('savemsg').classList.toggle('bad', !!bad); $('savego').textContent = bad === 'retry' ? 'Try again' : 'Save'; }
+async function saveScore() {
+  const name = $('name').value.replace(/\s+/g, ' ').trim();
+  if (sending === s) return;
+  if (!name) { saveSay('Type a name first', true); return $('name').focus(); }
+  store('bb-name', name);
+  const game = sending = s, d = day + skipped, score = { name, layers: count(), points: s.points };
+  $('savego').disabled = true; saveSay('Saving…');
+  let b = null;
+  try { b = pretend() ? sampleBoard(d, score) : await callBoard('bb_submit_score', { p_day: d, p_device: deviceId(), p_name: name, p_layers: score.layers, p_points: score.points }); } catch {}
+  if (sending === game) sending = null;
+  if (b && !b.error) {
+    const waiting = game === s && !game.board;
+    game.board = 'saved';
+    if (game === s) { save(); draw(); }
+    if (waiting) openBoard(d, $('boardopen'), b);
+    return;
+  }
+  if (game !== s || game.board) return;
+  $('savego').disabled = false;
+  const why = b?.error;
+  saveSay(why === 'blocked' ? 'Pick a different name' : why === 'name' ? "That name won't work. Try another" : why === 'day' ? "That day's leaderboard has closed" : why === 'busy' ? 'The leaderboard is busy. Try again in a minute'
+    : why ? "This score couldn't be saved" : navigator.onLine === false ? "You're offline. Your score is safe here, try again when you're back" : "Couldn't save. Your score is safe here, try again", !why || why === 'busy' ? 'retry' : true);
+}
+
+const boardRow = r => `<tr${r.me ? ' class="me"' : ''}><td class="r">${+r.rank}</td><td class="n"><bdi>${esc(String(r.name))}</bdi></td><td class="l">${+r.layers}</td><td class="s">${(+r.points).toLocaleString('en-US')}</td></tr>`;
+const boardHead = '<thead><tr><th class="r" scope="col">Rank</th><th class="n" scope="col">Name</th><th class="l" scope="col">Layers</th><th class="s" scope="col">Score</th></tr></thead>';
+function openBoard(d, from, ready) {
+  opener = from; $('board').hidden = false; $('app').classList.add('boarding');
+  $('boardpreview').hidden = !pretend();
+  showDay(d, ready); $('boardtitle').focus({ preventScroll: true });
+}
+function closeBoard() {
+  boardAsk++; $('board').hidden = true; $('app').classList.remove('boarding');
+  opener?.focus({ preventScroll: true });
+}
+async function showDay(d, ready) {
+  const turn = ++boardAsk;
+  boardDay = d;
+  $('boardday').textContent = '#' + (d + 1) + ' · ' + new Date(Date.UTC(2026, 11, 21 + d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  $('boardcount').textContent = ''; $('mine').hidden = true;
+  $('prevday').setAttribute('aria-disabled', d <= 0); $('nextday').setAttribute('aria-disabled', d >= today());
+  const say = (text, retry) => { $('list').innerHTML = `<div id="boardmsg" role="status"><div>${text}</div>${retry ? '<button type="button" class="plainbtn" id="boardretry">Try again</button>' : ''}</div>`; };
+  let b = ready;
+  if (!b) {
+    say('Loading…');
+    try { b = pretend() ? sampleBoard(d) : await callBoard('bb_board', { p_day: d, p_device: deviceId() }); } catch {}
+    if (turn !== boardAsk) return; // they've moved on to another day
+  }
+  if (!b || b.error) { say(navigator.onLine === false ? "You're offline" : "Couldn't load the scores", true); $('boardretry').addEventListener('click', () => { showDay(d); $('boardtitle').focus({ preventScroll: true }); }); return; }
+  if (!b.rows.length) return say('No scores yet');
+  $('boardcount').textContent = (+b.total).toLocaleString('en-US') + (+b.total === 1 ? ' player' : ' players');
+  $('list').innerHTML = `<table>${boardHead}<tbody>${b.rows.map(boardRow).join('')}</tbody></table>`; $('list').scrollTop = 0;
+  if (b.me && !b.rows.some(r => r.me)) { // outside the top 50: pinned under the list
+    $('mine').innerHTML = `<table aria-label="Your place">${boardRow({ ...b.me, me: true })}</table>`; $('mine').hidden = false;
+  }
+  $('list').querySelector('.me')?.scrollIntoView({ block: 'nearest' });
+}
+
+$('startboard').hidden = $('endboard').hidden = !boardOn;
+$('saveform').addEventListener('submit', e => { e.preventDefault(); saveScore(); });
+$('saveskip').addEventListener('click', () => { if (!s) return; s.board = 'skipped'; save(); draw(); $('end').tabIndex = -1; $('end').focus({ preventScroll: true }); });
+$('savelater').addEventListener('click', () => { s.board = ''; save(); draw(); });
+$('startboard').addEventListener('click', () => openBoard(today(), $('startboard')));
+$('boardopen').addEventListener('click', () => openBoard(day + skipped, $('boardopen')));
+$('boardclose').addEventListener('click', closeBoard);
+$('board').addEventListener('keydown', e => { if (e.key === 'Escape') closeBoard(); });
+$('prevday').addEventListener('click', () => { if (boardDay > 0) showDay(boardDay - 1); });
+$('nextday').addEventListener('click', () => { if (boardDay < today()) showDay(boardDay + 1); });
+$('name').addEventListener('focus', fit);
+$('name').addEventListener('blur', () => setTimeout(fit, 80));
 
 begin(true); fit();
 }
